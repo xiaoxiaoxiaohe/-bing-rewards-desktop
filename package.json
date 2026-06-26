@@ -1,0 +1,53 @@
+{
+  "name": "bing-rewards-desktop",
+  "version": "0.1.0",
+  "description": "Single-machine desktop console for managing Bing Rewards automation around the upstream bingZDH.py script.",
+  "main": "electron/main.js",
+  "scripts": {
+    "start": "electron .",
+    "backend": "python -m uvicorn app.run:app --host 127.0.0.1 --port 8765",
+    "test:backend": "cd backend && python -m unittest discover -s tests",
+    "pack": "electron-builder --dir",
+    "dist": "electron-builder --win portable"
+  },
+  "build": {
+    "appId": "com.local.bingrewardsdesktop",
+    "productName": "Bing Rewards Desktop",
+    "directories": {
+      "output": "release"
+    },
+    "asar": false,
+    "files": [
+      "electron/**/*",
+      "desktop/**/*",
+      "backend/app/**/*",
+      "backend/requirements.txt",
+      "upstream/**/*",
+      "package.json",
+      "!**/__pycache__/**",
+      "!**/*.pyc",
+      "!backend/tests/**",
+      "!data/**",
+      "!account.txt",
+      "!docs/**",
+      "!manual_*"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "portable": {
+      "artifactName": "${productName}-${version}-portable.${ext}"
+    }
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^24.13.3"
+  }
+}

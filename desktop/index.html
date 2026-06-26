@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Bing Rewards 运营台</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <div class="brand">
+          <div class="brand-mark">BR</div>
+          <div>
+            <strong>Bing Rewards</strong>
+            <span>桌面运营台</span>
+          </div>
+        </div>
+        <nav class="nav">
+          <button class="nav-item active" data-view="dashboard">总览</button>
+          <button class="nav-item" data-view="accounts">账号管理</button>
+          <button class="nav-item" data-view="tasks">任务队列</button>
+          <button class="nav-item" data-view="points">积分日志</button>
+          <button class="nav-item" data-view="logs">运行日志</button>
+          <button class="nav-item" data-view="settings">设置</button>
+        </nav>
+        <div class="security-note">
+          <strong>本地明文库</strong>
+          <span>账号密码保存在本机 SQLite，请保护 data 目录。</span>
+        </div>
+      </aside>
+
+      <main class="workspace">
+        <header class="topbar">
+          <div>
+            <h1 id="view-title">总览</h1>
+            <p id="view-subtitle">查看今日执行、失败账号和兑换提醒</p>
+          </div>
+          <div class="toolbar">
+            <span class="api-status" id="api-status">连接中</span>
+            <button class="ghost-button" id="refresh-button">刷新</button>
+            <button class="ghost-button" id="stop-button">停止</button>
+            <button class="primary-button" id="start-button">启动全部账号</button>
+          </div>
+        </header>
+
+        <section class="view active" id="dashboard-view">
+          <div class="metrics-grid">
+            <div class="metric">
+              <span>账号总数</span>
+              <strong id="metric-accounts">0</strong>
+            </div>
+            <div class="metric">
+              <span>今日完成</span>
+              <strong id="metric-completed">0</strong>
+            </div>
+            <div class="metric">
+              <span>失败/需处理</span>
+              <strong id="metric-failed">0</strong>
+            </div>
+            <div class="metric">
+              <span>可兑换提醒</span>
+              <strong id="metric-ready">0</strong>
+            </div>
+          </div>
+          <div class="two-column">
+            <section class="panel">
+              <div class="panel-head">
+                <h2>兑换达标账号</h2>
+                <span>连续天数 + 积分门槛</span>
+              </div>
+              <div class="table-wrap compact">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>账号</th>
+                      <th>分组</th>
+                      <th>积分</th>
+                      <th>连续</th>
+                      <th>目标</th>
+                    </tr>
+                  </thead>
+                  <tbody id="ready-table"></tbody>
+                </table>
+              </div>
+            </section>
+            <section class="panel">
+              <div class="panel-head">
+                <h2>最近任务</h2>
+                <span>队列、成功、失败和人工处理</span>
+              </div>
+              <div class="event-list" id="recent-tasks"></div>
+            </section>
+          </div>
+        </section>
+
+        <section class="view" id="accounts-view">
+          <section class="panel">
+            <div class="panel-head with-actions">
+              <div>
+                <h2>账号管理</h2>
+                <span>支持 CSV、Excel、原 accounts.json 批量导入</span>
+              </div>
+              <div class="inline-actions">
+                <input id="account-search" class="search-input" placeholder="搜索账号或备注" />
+                <button class="ghost-button" id="import-button">批量导入</button>
+                <button class="primary-button" id="add-account-button">新增账号</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>账号</th>
+                    <th>分组</th>
+                    <th>网络组</th>
+                    <th>期望 IP</th>
+                    <th>状态</th>
+                    <th>积分</th>
+                    <th>今日</th>
+                    <th>连续</th>
+                    <th>启用</th>
+                    <th>操作</th>
+                  </tr>
+                </thead>
+                <tbody id="accounts-table"></tbody>
+              </table>
+            </div>
+          </section>
+        </section>
+
+        <section class="view" id="tasks-view">
+          <section class="panel">
+            <div class="panel-head with-actions">
+              <div>
+                <h2>任务队列</h2>
+                <span>默认低并发，失败账号进入需人工处理</span>
+              </div>
+              <div class="inline-actions">
+                <button class="ghost-button" id="pause-button">停止全部</button>
+                <button class="primary-button" id="start-limit-button">启动前 50 个</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>账号</th>
+                    <th>分组</th>
+                    <th>状态</th>
+                    <th>开始</th>
+                    <th>结束</th>
+                    <th>信息</th>
+                    <th>操作</th>
+                  </tr>
+                </thead>
+                <tbody id="tasks-table"></tbody>
+              </table>
+            </div>
+          </section>
+        </section>
+
+        <section class="view" id="points-view">
+          <section class="panel">
+            <div class="panel-head">
+              <h2>积分日志</h2>
+              <span>每次任务完成后保存快照</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>账号</th>
+                    <th>总积分</th>
+                    <th>今日积分</th>
+                    <th>连续天数</th>
+                    <th>20 元券</th>
+                    <th>Tims 券</th>
+                    <th>时间</th>
+                  </tr>
+                </thead>
+                <tbody id="points-table"></tbody>
+              </table>
+            </div>
+          </section>
+        </section>
+
+        <section class="view" id="logs-view">
+          <section class="panel">
+            <div class="panel-head">
+              <h2>运行日志</h2>
+              <span>保留成功、失败、需人工处理原因</span>
+            </div>
+            <div class="log-stream" id="logs-list"></div>
+          </section>
+        </section>
+
+        <section class="view" id="settings-view">
+          <section class="panel settings-panel">
+            <div class="panel-head">
+              <h2>设置</h2>
+              <span>真实 Selenium 模式会调用上游 bingZDH.py</span>
+            </div>
+            <form id="settings-form" class="settings-grid">
+              <label>
+                <span>并发数 1-5</span>
+                <input name="concurrency" type="number" min="1" max="5" />
+              </label>
+              <label>
+                <span>自动化模式</span>
+                <select name="automation_mode">
+                  <option value="simulate">模拟模式</option>
+                  <option value="selenium">真实 Selenium</option>
+                </select>
+              </label>
+              <label>
+                <span>最小搜索间隔</span>
+                <input name="search_delay_min" type="number" min="1" />
+              </label>
+              <label>
+                <span>最大搜索间隔</span>
+                <input name="search_delay_max" type="number" min="1" />
+              </label>
+              <label>
+                <span>今日积分目标</span>
+                <input name="daily_points_target" type="number" min="1" max="500" />
+              </label>
+              <label>
+                <span>单账号超时分钟</span>
+                <input name="account_run_timeout_minutes" type="number" min="1" max="60" />
+              </label>
+              <label>
+                <span>20 元券积分</span>
+                <input name="coupon_20_points" type="number" min="1" />
+              </label>
+              <label>
+                <span>Tims 券积分</span>
+                <input name="coupon_tims_points" type="number" min="1" />
+              </label>
+              <label>
+                <span>连续天数门槛</span>
+                <input name="coupon_streak_days" type="number" min="1" />
+              </label>
+              <label>
+                <span>Chrome 主版本</span>
+                <input name="chrome_major_version" placeholder="留空自动适配" />
+              </label>
+              <label>
+                <span>同 IP 每日账号上限</span>
+                <input name="max_accounts_per_ip_daily" type="number" min="1" />
+              </label>
+              <label>
+                <span>公网 IP 检测 URL</span>
+                <input name="public_ip_check_url" />
+              </label>
+              <label class="toggle-row">
+                <span>启用代理池</span>
+                <input name="proxy_pool_enabled" type="checkbox" />
+              </label>
+              <label class="settings-wide">
+                <span>代理 API 提取链接（GetDps 等）</span>
+                <input
+                  name="ydaili_api_url"
+                  placeholder="https://dps.kdlapi.com/api/getdps/?secret_id=..."
+                />
+              </label>
+              <label>
+                <span>代理用户名（可选）</span>
+                <input name="proxy_auth_username" autocomplete="off" />
+              </label>
+              <label>
+                <span>代理密码（可选）</span>
+                <input name="proxy_auth_password" type="password" autocomplete="off" />
+              </label>
+              <label>
+                <span>代理协议</span>
+                <select name="proxy_protocol">
+                  <option value="http">HTTP</option>
+                  <option value="https">HTTPS</option>
+                  <option value="socks5">SOCKS5</option>
+                </select>
+              </label>
+              <label>
+                <span>换 IP 最大重试次数</span>
+                <input name="proxy_max_retries" type="number" min="0" max="10" />
+              </label>
+              <label class="toggle-row">
+                <span>记录 API 原始返回</span>
+                <input name="proxy_log_raw_response" type="checkbox" />
+              </label>
+              <label class="toggle-row">
+                <span>无头模式</span>
+                <input name="headless" type="checkbox" />
+              </label>
+              <label class="toggle-row">
+                <span>Network Guard</span>
+                <input name="network_guard_enabled" type="checkbox" />
+              </label>
+              <div class="settings-actions settings-wide">
+                <button class="primary-button" type="submit">保存设置</button>
+                <button class="ghost-button" type="button" id="proxy-test-button">测试代理</button>
+              </div>
+              <pre class="proxy-test-output settings-wide" id="proxy-test-result"></pre>
+            </form>
+          </section>
+        </section>
+      </main>
+    </div>
+
+    <dialog id="account-dialog">
+      <form method="dialog" class="dialog-form" id="account-form">
+        <h2>新增账号</h2>
+        <input name="email" placeholder="email@example.com" required />
+        <input name="password" placeholder="密码" required />
+        <input name="group_name" placeholder="分组，例如 group1" />
+        <input name="network_group" placeholder="网络组，例如 home_wifi" />
+        <input name="expected_ip" placeholder="期望公网 IP，可留空" />
+        <input name="ip_note" placeholder="网络备注，例如 手机热点1" />
+        <textarea name="note" placeholder="备注"></textarea>
+        <div class="dialog-actions">
+          <button class="ghost-button" value="cancel">取消</button>
+          <button class="primary-button" value="default">保存</button>
+        </div>
+      </form>
+    </dialog>
+
+    <div class="toast" id="toast"></div>
+    <script src="./renderer.js"></script>
+  </body>
+</html>

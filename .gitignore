@@ -1,0 +1,13 @@
+node_modules/
+release/
+account.txt
+manual_*/
+data/
+data/*.sqlite3
+backend/.test_tmp/
+backend/.manual_write_test/
+*.log
+*.png
+__pycache__/
+*.pyc
+upstream/.git/
